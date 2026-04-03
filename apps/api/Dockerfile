@@ -125,7 +125,7 @@ RUN set -eu; \
     dpkg -i /tmp/fdb-clients.deb; \
     rm -f /tmp/fdb-clients.deb
 
-EXPOSE 8080
+EXPOSE 3002
 WORKDIR /app
 ARG GIT_SHA=unknown
 ENV FIRECRAWL_BUILD_SHA=$GIT_SHA
@@ -140,5 +140,9 @@ COPY --from=build /app/BUILD_SHA ./BUILD_SHA
 COPY --from=go-build /app/sharedLibs/go-html-to-md/libhtml-to-markdown.so ./sharedLibs/go-html-to-md/
 
 RUN node -e 'const fs = require("fs"); for (const p of ["dist/src/harness.js", "dist/src/controllers/v2/crawl-status.js", "sharedLibs/go-html-to-md/libhtml-to-markdown.so", "BUILD_SHA"]) { if (!fs.statSync(p).size) throw new Error(`${p} missing or empty`); } if (fs.existsSync("native/target")) throw new Error("native/target must not exist in runtime image"); const native = require("@mendable/firecrawl-rs"); if (typeof native.transformHtml !== "function") throw new Error("native binding missing transformHtml");'
+
+COPY --from=ghcr.io/tarampampam/microcheck:1.3.0 /bin/httpcheck /bin/httpcheck
+HEALTHCHECK --start-period=30s --start-interval=2s --interval=1m --timeout=10s \
+  CMD ["/bin/httpcheck", "http://localhost:3002/"]
 
 CMD ["node", "dist/src/harness.js", "--start-docker"]
