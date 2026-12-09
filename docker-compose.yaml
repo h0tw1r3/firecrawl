@@ -226,6 +226,18 @@ services:
       - backend
     restart: "no"
 
+  ui:
+    image: ghcr.io/obeone/firecrawl-ui:latest
+    environment:
+      VITE_FIRECRAWL_API_BASE_URL: http://api:${INTERNAL_PORT:-3002}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+    ports:
+      - 8080:8080
+
 networks:
   backend:
     driver: bridge
